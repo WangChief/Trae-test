@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arrhenius模型温度可靠性分析工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #00d9ff;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(0, 217, 255, 0.5);
+        }
+
+        .header p {
+            color: #8892b0;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .formula-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(0, 217, 255, 0.2);
+        }
+
+        .formula-section h2 {
+            color: #00d9ff;
+            font-size: 18px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.3);
+            padding-bottom: 10px;
+        }
+
+        .formula-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .formula-label {
+            color: #e6e6e6;
+            font-size: 14px;
+            min-width: 120px;
+        }
+
+        .formula-value {
+            color: #ffd700;
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .params-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .param-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(0, 217, 255, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        .param-card:hover {
+            border-color: rgba(0, 217, 255, 0.4);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .param-card h3 {
+            color: #00d9ff;
+            font-size: 16px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.2);
+        }
+
+        .param-item {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 12px;
+        }
+
+        .param-item label {
+            color: #b8c5d6;
+            font-size: 12px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .param-item label .param-name {
+            color: #00d9ff;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .param-item input {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: #e6e6e6;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: 'Courier New', monospace;
+        }
+
+        .param-item input:focus {
+            outline: none;
+            border-color: #00d9ff;
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.3);
+        }
+
+        .param-item input.unknown {
+            background: rgba(255, 215, 0, 0.1);
+            border-color: rgba(255, 215, 0, 0.5);
+            color: #ffd700;
+        }
+
+        .param-item input.unknown::placeholder {
+            color: rgba(255, 215, 0, 0.6);
+        }
+
+        .param-item .unit {
+            color: #8892b0;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .param-item .description {
+            color: #6b7a94;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .btn-calculate {
+            background: linear-gradient(135deg, #00d9ff 0%, #0099cc 100%);
+            color: #1a1a2e;
+            box-shadow: 0 4px 15px rgba(0, 217, 255, 0.4);
+        }
+
+        .btn-calculate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 217, 255, 0.6);
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.1);
+            color: #b8c5d6;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-reset:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: #e6e6e6;
+        }
+
+        .btn-clear {
+            background: rgba(255, 69, 69, 0.2);
+            color: #ff4545;
+            border: 1px solid rgba(255, 69, 69, 0.3);
+        }
+
+        .btn-clear:hover {
+            background: rgba(255, 69, 69, 0.3);
+        }
+
+        .result-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid rgba(0, 217, 255, 0.2);
+        }
+
+        .result-section h2 {
+            color: #00d9ff;
+            font-size: 18px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.3);
+            padding-bottom: 10px;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .result-item {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(0, 217, 255, 0.2);
+        }
+
+        .result-item .result-label {
+            color: #8892b0;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .result-item .result-value {
+            color: #ffd700;
+            font-size: 24px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .result-item .result-unit {
+            color: #6b7a94;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .error-message {
+            background: rgba(255, 69, 69, 0.15);
+            border: 1px solid rgba(255, 69, 69, 0.4);
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 20px;
+            color: #ff6b6b;
+            font-size: 13px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .info-note {
+            background: rgba(0, 217, 255, 0.1);
+            border-left: 3px solid #00d9ff;
+            padding: 10px 15px;
+            margin-top: 15px;
+            color: #b8c5d6;
+            font-size: 12px;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #8892b0;
+            font-size: 12px;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 4px;
+        }
+
+        .legend-dot.input {
+            background: rgba(0, 217, 255, 0.3);
+            border: 1px solid rgba(0, 217, 255, 0.6);
+        }
+
+        .legend-dot.unknown {
+            background: rgba(255, 215, 0, 0.3);
+            border: 1px solid rgba(255, 215, 0, 0.6);
+        }
+
+        @media (max-width: 768px) {
+            .formula-row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .formula-label {
+                min-width: auto;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Arrhenius模型温度可靠性分析工具</h1>
+            <p>通过高温加速老化试验(HTOL)，外推预测产品在正常温度下的寿命</p>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-dot input"></div>
+                <span>输入参数</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot unknown"></div>
+                <span>留空计算</span>
+            </div>
+        </div>
+
+        <div class="formula-section">
+            <h2>计算公式</h2>
+            <div class="formula-row">
+                <span class="formula-label">加速因子:</span>
+                <span class="formula-value">AF = e^[(Ea/k) × (1/T_use - 1/T_stress)]</span>
+            </div>
+            <div class="formula-row">
+                <span class="formula-label">MTBF下限:</span>
+                <span class="formula-value">MTBF = (2 × T_eq) / χ²[α, 2(r+1)]</span>
+            </div>
+            <div class="info-note">
+                提示：留空需要计算的参数（黄色背景），系统会根据已知参数自动计算未知参数
+            </div>
+        </div>
+
+        <div class="params-grid">
+            <div class="param-card">
+                <h3>环境参数</h3>
+                <div class="param-item">
+                    <label><span class="param-name">T_use</span> 使用环境温度</label>
+                    <input type="number" id="T_use" placeholder="留空计算" step="0.1">
+                    <span class="unit">K (开尔文)</span>
+                    <span class="description">例: 273.15+25 = 298.15</span>
+                </div>
+                <div class="param-item">
+                    <label><span class="param-name">T_stress</span> 试验环境温度</label>
+                    <input type="number" id="T_stress" placeholder="留空计算" step="0.1">
+                    <span class="unit">K (开尔文)</span>
+                    <span class="description">例: 273.15+70 = 343.15</span>
+                </div>
+                <div class="param-item">
+                    <label><span class="param-name">T_test</span> 试验温度</label>
+                    <input type="number" id="T_test" placeholder="留空计算" step="0.1">
+                    <span class="unit">K (开尔文)</span>
+                </div>
+            </div>
+
+            <div class="param-card">
+                <h3>材料参数</h3>
+                <div class="param-item">
+                    <label><span class="param-name">k</span> 玻尔兹曼常数</label>
+                    <input type="number" id="k" value="8.617e-5" step="1e-8">
+                    <span class="unit">eV/K</span>
+                </div>
+                <div class="param-item">
+                    <label><span class="param-name">Ea</span> 激活能</label>
+                    <input type="number" id="Ea" placeholder="留空计算" step="0.01">
+                    <span class="unit">eV</span>
+                    <span class="description">例: 0.7</span>
+                </div>
+            </div>
+
+            <div class="param-card">
+                <h3>试验参数</h3>
+                <div class="param-item">
+                    <label><span class="param-name">n</span> 试验样品数</label>
+                    <input type="number" id="n" placeholder="留空计算" step="1">
+                    <span class="unit">个</span>
+                    <span class="description">例: 5</span>
+                </div>
+                <div class="param-item">
+                    <label><span class="param-name">t_test</span> 试验时间</label>
+                    <input type="number" id="t_test" placeholder="留空计算" step="1">
+                    <span class="unit">h (小时)</span>
+                    <span class="description">例: 1200 (50天)</span>
+                </div>
+                <div class="param-item">
+                    <label><span class="param-name">r</span> 责任故障数</label>
+                    <input type="number" id="r" placeholder="留空计算" step="1">
+                    <span class="unit">个</span>
+                    <span class="description">例: 0</span>
+                </div>
+            </div>
+
+            <div class="param-card">
+                <h3>统计参数</h3>
+                <div class="param-item">
+                    <label><span class="param-name">α</span> 生产方风险</label>
+                    <input type="number" id="alpha" placeholder="留空计算" step="0.01">
+                    <span class="unit">无</span>
+                    <span class="description">例: 0.1 (10%)</span>
+                </div>
+                <div class="param-item">
+                    <label><span class="param-name">AF</span> 加速因子</label>
+                    <input type="number" id="AF" placeholder="留空计算" step="0.1">
+                    <span class="unit">无</span>
+                    <span class="description">例: 35.6</span>
+                </div>
+                <div class="param-item">
+                    <label><span class="param-name">T_eq</span> 等效器件小时数</label>
+                    <input type="number" id="T_eq" placeholder="留空计算" step="1">
+                    <span class="unit">h (小时)</span>
+                    <span class="description">T_eq = n × t_test × AF</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="error-message" id="error-message"></div>
+
+        <div class="actions">
+            <button class="btn btn-calculate" onclick="calculate()">开始计算</button>
+            <button class="btn btn-reset" onclick="resetValues()">重置参数</button>
+            <button class="btn btn-clear" onclick="clearAll()">清空全部</button>
+        </div>
+
+        <div class="result-section">
+            <h2>计算结果</h2>
+            <div class="result-grid">
+                <div class="result-item">
+                    <div class="result-label">加速因子 (AF)</div>
+                    <div class="result-value" id="result-AF">-</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">等效器件小时数 (T_eq)</div>
+                    <div class="result-value" id="result-T_eq">-</div>
+                    <div class="result-unit">小时</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">MTBF下限</div>
+                    <div class="result-value" id="result-MTBF">-</div>
+                    <div class="result-unit">小时</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">卡方值 χ²[α, 2(r+1)]</div>
+                    <div class="result-value" id="result-chisquare">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const inputs = {
+            T_use: document.getElementById('T_use'),
+            T_stress: document.getElementById('T_stress'),
+            T_test: document.getElementById('T_test'),
+            k: document.getElementById('k'),
+            Ea: document.getElementById('Ea'),
+            n: document.getElementById('n'),
+            t_test: document.getElementById('t_test'),
+            r: document.getElementById('r'),
+            alpha: document.getElementById('alpha'),
+            AF: document.getElementById('AF'),
+            T_eq: document.getElementById('T_eq')
+        };
+
+        const results = {
+            AF: document.getElementById('result-AF'),
+            T_eq: document.getElementById('result-T_eq'),
+            MTBF: document.getElementById('result-MTBF'),
+            chisquare: document.getElementById('result-chisquare')
+        };
+
+        const errorMsg = document.getElementById('error-message');
+
+        function getValue(key) {
+            const val = inputs[key].value.trim();
+            return val === '' ? null : parseFloat(val);
+        }
+
+        function setValue(key, val) {
+            if (val !== null && !isNaN(val)) {
+                inputs[key].value = val;
+            }
+        }
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.classList.add('show');
+        }
+
+        function hideError() {
+            errorMsg.classList.remove('show');
+        }
+
+        function gammaFunction(z) {
+            if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gammaFunction(1 - z));
+            z -= 1;
+            let x = 0.99999999999980993;
+            const p = [0.1659470187408462e-06, 0.99349371139307485e-05, -0.1385710331296526e-03, 0.9837471637080474e-02, -0.5065885663348814e-01, 0.21707563856438537];
+            for (let i = 0; i < p.length; i++) x += p[i] / (z + i + 1);
+            return Math.sqrt(2 * Math.PI) * Math.pow(z + p.length - 0.5, z + 0.5) * Math.exp(-z - p.length + 0.5) * x;
+        }
+
+        function incompleteGamma(a, x) {
+            if (x < 0 || a <= 0) return NaN;
+            if (x === 0) return 0;
+            if (x < a + 1) {
+                let sum = 1 / a;
+                let term = sum;
+                for (let i = 1; i <= 100; i++) {
+                    term *= x / (a + i);
+                    sum += term;
+                }
+                return Math.pow(x, a) * Math.exp(-x) * sum;
+            } else {
+                let sum = 0;
+                let term = 1;
+                for (let i = 0; i <= 100; i++) {
+                    sum += term;
+                    term *= (a + i) / x;
+                }
+                return 1 - Math.pow(x, a) * Math.exp(-x) * sum / x;
+            }
+        }
+
+        function chiSquareCDF(x, df) {
+            if (x <= 0 || df <= 0) return 0;
+            return incompleteGamma(df / 2, x / 2) / gammaFunction(df / 2);
+        }
+
+        function inverseChiSquare(p, df) {
+            if (p <= 0 || p >= 1 || df <= 0) return NaN;
+            let low = 0.000001, high = df + 10 * Math.sqrt(df);
+            for (let i = 0; i < 50; i++) {
+                let mid = (low + high) / 2;
+                let cdf = chiSquareCDF(mid, df);
+                if (cdf < p) low = mid;
+                else high = mid;
+            }
+            return (low + high) / 2;
+        }
+
+        function calculateAF(T_use, T_stress, Ea, k) {
+            return Math.exp((Ea / k) * (1 / T_use - 1 / T_stress));
+        }
+
+        function calculateEa(AF, T_use, T_stress, k) {
+            return (k * Math.log(AF)) / (1 / T_use - 1 / T_stress);
+        }
+
+        function calculateT_use(AF, T_stress, Ea, k) {
+            const x = (k * Math.log(AF)) / Ea + 1 / T_stress;
+            return 1 / x;
+        }
+
+        function calculateT_stress(AF, T_use, Ea, k) {
+            const x = 1 / T_use - (k * Math.log(AF)) / Ea;
+            return 1 / x;
+        }
+
+        function calculateT_eq(n, t_test, AF) {
+            return n * t_test * AF;
+        }
+
+        function calculateMTBF(T_eq, alpha, r) {
+            const df = 2 * (r + 1);
+            const chi2 = inverseChiSquare(1 - alpha, df);
+            return (2 * T_eq) / chi2;
+        }
+
+        function calculate() {
+            hideError();
+            
+            const values = {
+                T_use: getValue('T_use'),
+                T_stress: getValue('T_stress'),
+                T_test: getValue('T_test'),
+                k: getValue('k'),
+                Ea: getValue('Ea'),
+                n: getValue('n'),
+                t_test: getValue('t_test'),
+                r: getValue('r'),
+                alpha: getValue('alpha'),
+                AF: getValue('AF'),
+                T_eq: getValue('T_eq')
+            };
+
+            let AF = values.AF;
+            let T_eq = values.T_eq;
+            let MTBF = null;
+            let chisquare = null;
+
+            const afParams = [values.T_use, values.T_stress, values.Ea, values.k];
+            const afKnown = afParams.filter(p => p !== null).length;
+
+            if (afKnown >= 3) {
+                if (AF === null) {
+                    AF = calculateAF(values.T_use, values.T_stress, values.Ea, values.k);
+                    setValue('AF', AF.toFixed(4));
+                } else if (values.Ea === null) {
+                    values.Ea = calculateEa(AF, values.T_use, values.T_stress, values.k);
+                    setValue('Ea', values.Ea.toFixed(4));
+                } else if (values.T_use === null) {
+                    values.T_use = calculateT_use(AF, values.T_stress, values.Ea, values.k);
+                    setValue('T_use', values.T_use.toFixed(2));
+                } else if (values.T_stress === null) {
+                    values.T_stress = calculateT_stress(AF, values.T_use, values.Ea, values.k);
+                    setValue('T_stress', values.T_stress.toFixed(2));
+                }
+            } else if (afKnown > 0 && afKnown < 3) {
+                showError('计算加速因子需要至少3个参数，请检查输入');
+                return;
+            }
+
+            if (AF !== null) {
+                const teqParams = [values.n, values.t_test, AF];
+                const teqKnown = teqParams.filter(p => p !== null).length;
+                
+                if (teqKnown >= 2) {
+                    if (T_eq === null) {
+                        if (values.n !== null && values.t_test !== null) {
+                            T_eq = calculateT_eq(values.n, values.t_test, AF);
+                            setValue('T_eq', T_eq.toFixed(0));
+                        } else if (values.n === null) {
+                            values.n = T_eq / (values.t_test * AF);
+                            setValue('n', Math.round(values.n));
+                        } else if (values.t_test === null) {
+                            values.t_test = T_eq / (values.n * AF);
+                            setValue('t_test', values.t_test.toFixed(0));
+                        }
+                    } else if (values.n === null) {
+                        values.n = T_eq / (values.t_test * AF);
+                        setValue('n', Math.round(values.n));
+                    } else if (values.t_test === null) {
+                        values.t_test = T_eq / (values.n * AF);
+                        setValue('t_test', values.t_test.toFixed(0));
+                    }
+                }
+            }
+
+            if (T_eq !== null && values.alpha !== null && values.r !== null) {
+                const df = 2 * (values.r + 1);
+                chisquare = inverseChiSquare(1 - values.alpha, df);
+                MTBF = calculateMTBF(T_eq, values.alpha, values.r);
+            } else if (T_eq !== null && values.alpha !== null && values.r === null) {
+                showError('计算MTBF需要r（故障数）参数，请输入');
+            } else if (T_eq !== null && values.r !== null && values.alpha === null) {
+                showError('计算MTBF需要α（生产方风险）参数，请输入');
+            } else if (values.alpha !== null && values.r !== null && T_eq === null && AF !== null && values.n !== null && values.t_test !== null) {
+                T_eq = calculateT_eq(values.n, values.t_test, AF);
+                setValue('T_eq', T_eq.toFixed(0));
+                const df = 2 * (values.r + 1);
+                chisquare = inverseChiSquare(1 - values.alpha, df);
+                MTBF = calculateMTBF(T_eq, values.alpha, values.r);
+            }
+
+            results.AF.textContent = AF !== null ? AF.toFixed(4) : '-';
+            results.T_eq.textContent = T_eq !== null ? T_eq.toFixed(0) : '-';
+            results.MTBF.textContent = MTBF !== null ? MTBF.toFixed(2) : '-';
+            results.chisquare.textContent = chisquare !== null ? chisquare.toFixed(4) : '-';
+        }
+
+        function resetValues() {
+            hideError();
+            setValue('k', 8.617e-5);
+            setValue('Ea', 0.7);
+            setValue('T_use', 298.15);
+            setValue('T_stress', 343.15);
+            setValue('n', 5);
+            setValue('t_test', 1200);
+            setValue('r', 0);
+            setValue('alpha', 0.1);
+            setValue('AF', '');
+            setValue('T_eq', '');
+            setValue('T_test', '');
+            
+            results.AF.textContent = '-';
+            results.T_eq.textContent = '-';
+            results.MTBF.textContent = '-';
+            results.chisquare.textContent = '-';
+        }
+
+        function clearAll() {
+            hideError();
+            Object.keys(inputs).forEach(key => {
+                inputs[key].value = '';
+            });
+            inputs.k.value = '8.617e-5';
+            
+            results.AF.textContent = '-';
+            results.T_eq.textContent = '-';
+            results.MTBF.textContent = '-';
+            results.chisquare.textContent = '-';
+        }
+
+        Object.keys(inputs).forEach(key => {
+            inputs[key].addEventListener('input', function() {
+                if (this.value === '') {
+                    this.classList.add('unknown');
+                } else {
+                    this.classList.remove('unknown');
+                }
+            });
+        });
+
+        resetValues();
+    </script>
+</body>
+</html>
